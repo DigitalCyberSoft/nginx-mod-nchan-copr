@@ -7,6 +7,11 @@ outdir ?= .
 # Default nginx version if detection fails
 NGINX_VERSION ?= 1.28.0
 
+# nchan source: the DigitalCyberSoft fork, whose master is slact/nchan master
+# plus PR #723 (keep subscribers through reloads and binary upgrades).
+# check_versions.sh polls the same repo; keep NCHAN_REPO there in step.
+NCHAN_REPO ?= https://github.com/DigitalCyberSoft/nchan.git
+
 # Default target for COPR
 srpm:
 	@echo "=== Starting nginx-mod-nchan SRPM build ==="
@@ -54,9 +59,9 @@ srpm:
 		NGINX_VER="$(NGINX_VERSION)"; \
 	fi; \
 	\
-	echo "=== Cloning nchan from GitHub ==="; \
+	echo "=== Cloning nchan from $(NCHAN_REPO) ==="; \
 	rm -rf nchan-master; \
-	git clone --depth=50 https://github.com/slact/nchan.git nchan-master || exit 1; \
+	git clone --depth=50 $(NCHAN_REPO) nchan-master || exit 1; \
 	\
 	echo "=== Getting nchan version ==="; \
 	NCHAN_VER=$$(cd nchan-master && (git describe --tags --always 2>/dev/null || git rev-parse --short HEAD) | sed 's/^v//' | sed 's/-/_/g'); \
@@ -143,7 +148,6 @@ srpm:
 	echo "Conflicts:         nginx > $$NGINX_EPOCH:%{nginx_ver}"; \
 	echo "Conflicts:         nginx < $$NGINX_EPOCH:%{nginx_ver}"; \
 	echo 'Requires:          openssl'; \
-	echo 'Requires(post):    systemd'; \
 	echo ''; \
 	echo '%description'; \
 	echo 'Nchan is a scalable, flexible pub/sub server for the modern web, built as a module'; \
@@ -224,12 +228,12 @@ srpm:
 	echo 'echo '\''load_module "%{_libdir}/nginx/modules/ngx_nchan_module.so";'\'' \'; \
 	echo '     > %{buildroot}%{_datadir}/nginx/modules/mod-nchan.conf'; \
 	echo ''; \
-	echo '%posttrans'; \
-	echo '# nchan keeps subscriber state in-process and is not reload-safe, so a full'; \
-	echo '# restart is the only way to load a new module .so. %posttrans runs after every'; \
-	echo '# %postun in the transaction (including nginx-upgrade), so it also recovers'; \
-	echo '# nginx if the SIGUSR2 binary-upgrade race left it deactivated.'; \
-	echo '/usr/bin/systemctl restart nginx.service >/dev/null 2>&1 || :'; \
+	echo '# No scriptlet restarts or reloads nginx. The file trigger of the nginx'; \
+	echo '# package on the module directories runs nginx-upgrade once the transaction'; \
+	echo '# is done, after the scriptlets of this package. Fedora nginx-upgrade does a'; \
+	echo '# USR2/QUIT binary upgrade: it loads the new .so and, since nchan PR #723,'; \
+	echo '# keeps Redis-backed subscribers connected. A restart here would disconnect'; \
+	echo '# every subscriber first; a reload does not reliably load a new .so.'; \
 	echo ''; \
 	echo '%files'; \
 	echo '%{_datadir}/nginx/modules/mod-nchan.conf'; \

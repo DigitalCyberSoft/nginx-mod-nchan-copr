@@ -2,17 +2,16 @@
 
 This repository automates building nginx-mod-nchan packages for Fedora COPR, always using:
 - The latest nginx version available in Fedora repositories
-- The latest nchan code from GitHub master branch
+- The latest nchan code from the master branch of the [DigitalCyberSoft fork](https://github.com/DigitalCyberSoft/nchan)
 
-> **Note**: Currently using forked repository (https://github.com/DigitalCyberSoft/nchan.git) with GCC 15 compatibility fixes for Fedora 42+ until upstream PR [#706](https://github.com/slact/nchan/pull/706) is merged.
-- Official Fedora nginx patches
+> **Note**: The fork's master is upstream [slact/nchan](https://github.com/slact/nchan) master plus PR [#723](https://github.com/slact/nchan/pull/723) (keep subscribers connected through reloads and binary upgrades). Upstream commits reach COPR only after the fork is synced.
 
 ## Features
 
 - **Dynamic nginx version detection**: Queries Fedora repos for the current nginx version
 - **Latest nchan**: Clones directly from GitHub master branch
 - **Fedora patches**: Extracts patches from the official Fedora nginx SRPM
-- **Restart support**: Uses `systemctl restart` instead of reload (nchan limitation)
+- **Zero-downtime upgrades**: No restart scriptlet; the nginx package's file trigger runs `nginx-upgrade` (USR2/QUIT binary upgrade), which keeps Redis-backed subscribers connected
 - **COPR integration**: Fully automated builds via `.copr/Makefile`
 
 ## How It Works
@@ -66,7 +65,7 @@ The build environment needs:
 - nginx version is never hardcoded - always pulled from Fedora
 - nchan is always built from the latest git commit
 - Patches are extracted from Fedora's nginx SRPM to ensure compatibility
-- The package uses `systemctl restart` in %post because nchan doesn't support reload
+- The package has no restart scriptlet: a restart would disconnect every subscriber, and a reload does not reliably load a new module build. nginx's own file trigger on the module directories performs the binary upgrade after the transaction
 
 ## Troubleshooting
 

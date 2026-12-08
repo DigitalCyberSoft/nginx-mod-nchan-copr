@@ -7,6 +7,8 @@ set -e
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VERSIONS_FILE="$SCRIPT_DIR/versions.json"
+# nchan repo COPR builds from; must match NCHAN_REPO in .copr/Makefile
+NCHAN_REPO="DigitalCyberSoft/nchan"
 
 # Parse command line arguments
 MODE="check"
@@ -79,7 +81,7 @@ get_nginx_version() {
 # identical upstream state and flap versions.json on every API hiccup
 # (e.g. 08ebad8 <-> 1.3.8 ping-pong commits on 2026-05-30/2026-06-05).
 get_nchan_version() {
-    local api_url="https://api.github.com/repos/slact/nchan/commits/master"
+    local api_url="https://api.github.com/repos/$NCHAN_REPO/commits/master"
     local commit=""
 
     # Try to get commit info from GitHub API
@@ -93,17 +95,11 @@ get_nchan_version() {
         return 0
     fi
 
-    # Fallback: resolve via git, normalised to the same 7-char SHA form
+    # Fallback: resolve via git, normalised to the same 7-char SHA form.
+    # Ask the remote directly: a leftover nchan-master clone may track a
+    # different repo, and a failed fetch there returned its stale origin/master.
     if command -v git >/dev/null 2>&1; then
-        if [ -d "$SCRIPT_DIR/nchan-master" ]; then
-            commit=$(cd "$SCRIPT_DIR/nchan-master" \
-                && { git fetch origin master >/dev/null 2>&1 || true; } \
-                && git rev-parse origin/master 2>/dev/null | cut -c1-7)
-        else
-            git clone --depth=1 https://github.com/slact/nchan.git "$SCRIPT_DIR/nchan-temp" >/dev/null 2>&1 || true
-            commit=$(cd "$SCRIPT_DIR/nchan-temp" 2>/dev/null && git rev-parse HEAD 2>/dev/null | cut -c1-7)
-            rm -rf "$SCRIPT_DIR/nchan-temp"
-        fi
+        commit=$(git ls-remote "https://github.com/$NCHAN_REPO.git" refs/heads/master 2>/dev/null | cut -c1-7)
         if [ -n "$commit" ]; then
             echo "$commit"
             return 0
