@@ -1,13 +1,13 @@
 {
   "nginx": {
-    "version": "1.30.8",
+    "version": "1.30.9",
     "source": "fedora",
-    "last_checked": "2026-12-08T12:43:55Z"
+    "last_checked": "2026-12-12T05:10:22Z"
   },
   "nchan": {
     "version": "1.3.7-2-gba6539d",
     "commit": "ba6539d",
-    "last_checked": "2026-12-08T12:43:55Z"
+    "last_checked": "2026-12-12T05:10:22Z"
   },
-  "last_update": "2026-12-08T12:43:55Z"
+  "last_update": "2026-12-12T05:10:22Z"
 }
